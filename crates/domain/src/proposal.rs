@@ -101,14 +101,17 @@ impl TradeProposal {
         use sha2::{Digest, Sha256};
         let mut h = Sha256::new();
         let parts: Vec<String> = vec![
-            format!("v1"),
+            "v1".to_string(),
             self.proposal_id.to_string(),
             self.symbol.to_string(),
             self.direction.as_str().to_string(),
             self.entry_type.clone(),
             self.entry_price.as_i64().to_string(),
             self.stop_loss.as_i64().to_string(),
-            self.take_profit.map(|p| p.as_i64()).unwrap_or(0).to_string(),
+            self.take_profit
+                .map(|p| p.as_i64())
+                .unwrap_or(0)
+                .to_string(),
             self.risk_percentage.to_string(),
             self.risk_amount.to_string(),
             self.position_size.to_string(),

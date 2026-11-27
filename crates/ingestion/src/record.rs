@@ -144,7 +144,11 @@ impl RecordedEvent {
             sequence: event.sequence,
             transit_latency_ms: (event.receive_time_ns - event.source_time_ns) / 1_000_000,
             accepted: verdict.accepted,
-            quality_flags: verdict.flags.iter().map(|f| f.as_str().to_string()).collect(),
+            quality_flags: verdict
+                .flags
+                .iter()
+                .map(|f| f.as_str().to_string())
+                .collect(),
             spread_ticks: verdict.spread_ticks,
             source_age_ms: verdict.source_age_ms,
             payload,

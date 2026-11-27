@@ -137,7 +137,10 @@ impl InstrumentSpec {
         // exact multiple of the step (important for MT5 order validation).
         volume.rescale(self.volume_step.scale());
         if volume < self.min_volume {
-            return Err(SpecError::VolumeBelowMinimum(self.min_volume, self.min_volume));
+            return Err(SpecError::VolumeBelowMinimum(
+                self.min_volume,
+                self.min_volume,
+            ));
         }
         if volume > self.max_volume {
             return Err(SpecError::VolumeAboveMaximum(volume, self.max_volume));
@@ -241,7 +244,9 @@ mod tests {
     #[test]
     fn volume_is_rounded_down_to_step() {
         let spec = fx("EURUSD", "0.00001", 5);
-        let v = spec.normalize_volume(Decimal::from_str("0.037").unwrap()).unwrap();
+        let v = spec
+            .normalize_volume(Decimal::from_str("0.037").unwrap())
+            .unwrap();
         assert_eq!(v, Decimal::from_str("0.03").unwrap());
         assert!(spec.is_volume_valid(v));
     }
@@ -299,7 +304,11 @@ mod tests {
         let spec = fx("EURUSD", "0.00001", 5);
         // 100 USD equity * 0.25% = 0.25 USD budget; 0.01 lots over 500 ticks = 5 USD
         let v = spec
-            .volume_for_risk(Decimal::from(100), Decimal::from_str("0.0025").unwrap(), 500)
+            .volume_for_risk(
+                Decimal::from(100),
+                Decimal::from_str("0.0025").unwrap(),
+                500,
+            )
             .unwrap();
         assert_eq!(v, None);
     }
@@ -307,8 +316,14 @@ mod tests {
     #[test]
     fn stop_distance_is_absolute() {
         let spec = fx("EURUSD", "0.00001", 5);
-        let entry = spec.scale.to_ticks(Decimal::from_str("1.08500").unwrap()).unwrap();
-        let stop = spec.scale.to_ticks(Decimal::from_str("1.08300").unwrap()).unwrap();
+        let entry = spec
+            .scale
+            .to_ticks(Decimal::from_str("1.08500").unwrap())
+            .unwrap();
+        let stop = spec
+            .scale
+            .to_ticks(Decimal::from_str("1.08300").unwrap())
+            .unwrap();
         assert_eq!(spec.stop_distance_ticks(entry, stop), 200);
         assert_eq!(spec.stop_distance_ticks(stop, entry), 200);
     }

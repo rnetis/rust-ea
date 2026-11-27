@@ -135,16 +135,23 @@ impl Normalizer {
     }
 
     /// Build (or refresh) an instrument spec from a broker report.
-    pub fn spec_from_wire(&self, wire: &WireSpec, captured_ns: i64) -> Result<InstrumentSpec, NormalizeError> {
-        let symbol = Symbol::new(&wire.symbol).map_err(|_| NormalizeError::WrongSymbol(wire.symbol.clone()))?;
+    pub fn spec_from_wire(
+        &self,
+        wire: &WireSpec,
+        captured_ns: i64,
+    ) -> Result<InstrumentSpec, NormalizeError> {
+        let symbol = Symbol::new(&wire.symbol)
+            .map_err(|_| NormalizeError::WrongSymbol(wire.symbol.clone()))?;
         let dec = |field: &'static str, value: &str| -> Result<Decimal, NormalizeError> {
             if value.trim().is_empty() {
                 return Err(NormalizeError::EmptyField { field });
             }
-            Decimal::from_str_exact(value.trim()).map_err(|source| NormalizeError::InvalidQuantity {
-                field,
-                value: value.to_string(),
-                source,
+            Decimal::from_str_exact(value.trim()).map_err(|source| {
+                NormalizeError::InvalidQuantity {
+                    field,
+                    value: value.to_string(),
+                    source,
+                }
             })
         };
 
@@ -181,7 +188,8 @@ impl Normalizer {
     /// Look up a spec, cloning it out of the registry so that the read lock is
     /// never held across an `await` in the caller.
     pub fn spec_for(&self, symbol: &str) -> Result<InstrumentSpec, NormalizeError> {
-        let symbol = Symbol::new(symbol).map_err(|_| NormalizeError::UnknownSymbol(symbol.to_string()))?;
+        let symbol =
+            Symbol::new(symbol).map_err(|_| NormalizeError::UnknownSymbol(symbol.to_string()))?;
         self.registry()
             .get(&symbol)
             .cloned()
@@ -229,27 +237,32 @@ impl Normalizer {
         let spec = self.spec_for(symbol_raw)?;
         let scale = spec.scale;
         let price = |field: &'static str, value: &str| -> Result<PriceTicks, NormalizeError> {
-            scale.to_ticks(Decimal::from_str_exact(value.trim()).map_err(|_source| {
-                NormalizeError::InvalidPrice {
+            scale
+                .to_ticks(Decimal::from_str_exact(value.trim()).map_err(|_source| {
+                    NormalizeError::InvalidPrice {
+                        field,
+                        value: value.to_string(),
+                        source: quant_domain::PriceError::NonFinite,
+                    }
+                })?)
+                .map_err(|source| NormalizeError::InvalidPrice {
                     field,
                     value: value.to_string(),
-                    source: quant_domain::PriceError::NonFinite,
-                }
-            })?)
-            .map_err(|source| NormalizeError::InvalidPrice {
-                field,
-                value: value.to_string(),
-                source,
-            })
+                    source,
+                })
         };
-        let qty = |field: &'static str, value: &Option<String>| -> Result<Option<Decimal>, NormalizeError> {
+        let qty = |field: &'static str,
+                   value: &Option<String>|
+         -> Result<Option<Decimal>, NormalizeError> {
             value
                 .as_ref()
                 .map(|v| {
-                    Decimal::from_str_exact(v.trim()).map_err(|source| NormalizeError::InvalidQuantity {
-                        field,
-                        value: v.clone(),
-                        source,
+                    Decimal::from_str_exact(v.trim()).map_err(|source| {
+                        NormalizeError::InvalidQuantity {
+                            field,
+                            value: v.clone(),
+                            source,
+                        }
                     })
                 })
                 .transpose()
@@ -306,20 +319,22 @@ impl Normalizer {
                         source: quant_domain::PriceError::NonFinite,
                     }
                 })?;
-                let price = spec.scale.to_ticks(px).map_err(|source| {
-                    NormalizeError::InvalidPrice {
-                        field: "book price",
-                        value: level.price.clone(),
-                        source,
-                    }
-                })?;
-                let quantity = Decimal::from_str_exact(level.quantity.trim()).map_err(|source| {
-                    NormalizeError::InvalidQuantity {
-                        field: "book quantity",
-                        value: level.quantity.clone(),
-                        source,
-                    }
-                })?;
+                let price =
+                    spec.scale
+                        .to_ticks(px)
+                        .map_err(|source| NormalizeError::InvalidPrice {
+                            field: "book price",
+                            value: level.price.clone(),
+                            source,
+                        })?;
+                let quantity =
+                    Decimal::from_str_exact(level.quantity.trim()).map_err(|source| {
+                        NormalizeError::InvalidQuantity {
+                            field: "book quantity",
+                            value: level.quantity.clone(),
+                            source,
+                        }
+                    })?;
                 if quantity < Decimal::ZERO {
                     return Err(NormalizeError::InvalidBookLevel(format!(
                         "negative quantity {} at level {}",
@@ -337,8 +352,8 @@ impl Normalizer {
                     }
                 }
             }
-            bids.sort_by(|a, b| b.price.cmp(&a.price));
-            asks.sort_by(|a, b| a.price.cmp(&b.price));
+            bids.sort_by_key(|a| std::cmp::Reverse(a.price));
+            asks.sort_by_key(|a| a.price);
         }
 
         let snapshot = BookSnapshot {
@@ -540,7 +555,9 @@ mod tests {
     #[test]
     fn sub_tick_price_is_refused() {
         let n = normalizer();
-        let err = n.quote_from(&quote_msg("1.085001", "1.085011")).unwrap_err();
+        let err = n
+            .quote_from(&quote_msg("1.085001", "1.085011"))
+            .unwrap_err();
         assert!(matches!(err, NormalizeError::InvalidPrice { .. }), "{err}");
     }
 
@@ -556,9 +573,24 @@ mod tests {
                 seq: Some(2),
                 source_time_ns: 100,
                 levels: vec![
-                    WireLevel { side: 0, level: 0, price: "1.08500".into(), quantity: "3".into() },
-                    WireLevel { side: 1, level: 0, price: "1.08502".into(), quantity: "4".into() },
-                    WireLevel { side: 0, level: 1, price: "1.08499".into(), quantity: "2".into() },
+                    WireLevel {
+                        side: 0,
+                        level: 0,
+                        price: "1.08500".into(),
+                        quantity: "3".into(),
+                    },
+                    WireLevel {
+                        side: 1,
+                        level: 0,
+                        price: "1.08502".into(),
+                        quantity: "4".into(),
+                    },
+                    WireLevel {
+                        side: 0,
+                        level: 1,
+                        price: "1.08499".into(),
+                        quantity: "2".into(),
+                    },
                 ],
             },
         };

@@ -180,7 +180,9 @@ impl BookSnapshot {
     pub fn validate(&self) -> Result<(), MarketDataError> {
         for level in self.bids.iter().chain(self.asks.iter()) {
             if level.quantity < Decimal::ZERO {
-                return Err(MarketDataError::NegativeQuantity(level.quantity.to_string()));
+                return Err(MarketDataError::NegativeQuantity(
+                    level.quantity.to_string(),
+                ));
             }
         }
         for (i, w) in self.bids.windows(2).enumerate() {
@@ -341,12 +343,24 @@ mod tests {
             sequence: None,
             source_time_ns: 0,
             bids: vec![
-                BookLevel { price: PriceTicks(108_500), quantity: Decimal::from(3) },
-                BookLevel { price: PriceTicks(108_499), quantity: Decimal::from(2) },
+                BookLevel {
+                    price: PriceTicks(108_500),
+                    quantity: Decimal::from(3),
+                },
+                BookLevel {
+                    price: PriceTicks(108_499),
+                    quantity: Decimal::from(2),
+                },
             ],
             asks: vec![
-                BookLevel { price: PriceTicks(108_501), quantity: Decimal::from(4) },
-                BookLevel { price: PriceTicks(108_502), quantity: Decimal::from(1) },
+                BookLevel {
+                    price: PriceTicks(108_501),
+                    quantity: Decimal::from(4),
+                },
+                BookLevel {
+                    price: PriceTicks(108_502),
+                    quantity: Decimal::from(1),
+                },
             ],
         };
         good.validate().expect("valid book");

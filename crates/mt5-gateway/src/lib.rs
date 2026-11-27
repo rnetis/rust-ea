@@ -14,7 +14,7 @@ pub mod session;
 pub mod sim;
 pub mod wire;
 
-pub use auth::{Authenticator, compute_hmac_hex, verify_hmac_hex};
+pub use auth::{compute_hmac_hex, verify_hmac_hex, Authenticator};
 pub use client::{GatewayClient, GatewayClientConfig};
 pub use codec::{CodecError, FrameDecoder};
 pub use session::{Session, SessionConfig, SessionError, SessionInfo};

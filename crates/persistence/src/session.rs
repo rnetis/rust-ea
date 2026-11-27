@@ -55,8 +55,7 @@ impl ManifestInstrument {
     pub fn to_spec(&self) -> Result<InstrumentSpec, String> {
         use quant_domain::price::PriceScale;
         let dec = |field: &str, v: &str| -> Result<rust_decimal::Decimal, String> {
-            rust_decimal::Decimal::from_str_exact(v)
-                .map_err(|e| format!("{field} `{v}`: {e}"))
+            rust_decimal::Decimal::from_str_exact(v).map_err(|e| format!("{field} `{v}`: {e}"))
         };
         let symbol = quant_domain::Symbol::new(&self.symbol).map_err(|e| e.to_string())?;
         let scale = PriceScale::new(dec("tick_size", &self.tick_size)?, self.digits)
@@ -167,7 +166,10 @@ mod tests {
         assert_eq!(back.instruments.len(), 1);
         let spec_back = back.instruments[0].to_spec().unwrap();
         assert_eq!(spec_back.symbol.as_str(), "XAUUSD");
-        assert_eq!(spec_back.scale.tick_size(), rust_decimal::Decimal::new(1, 2));
+        assert_eq!(
+            spec_back.scale.tick_size(),
+            rust_decimal::Decimal::new(1, 2)
+        );
         assert!(spec_back.depth_available);
     }
 }

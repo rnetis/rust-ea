@@ -16,7 +16,9 @@ use quant_common::time::now_wall_ns;
 use crate::auth::compute_hmac_hex;
 use crate::codec::{decode_server_payload, encode_server_msg, FrameDecoder};
 use crate::proto_convert::client_msg_to_envelope;
-use crate::wire::{ClientMsg, ServerMsg, WireBookSnapshot, WireExecutionReport, WireSpec, SCHEMA_VERSION};
+use crate::wire::{
+    ClientMsg, ServerMsg, WireBookSnapshot, WireExecutionReport, WireSpec, SCHEMA_VERSION,
+};
 
 #[derive(Debug, Clone)]
 pub struct GatewayClientConfig {
@@ -96,10 +98,7 @@ impl GatewayClient {
             .await?;
 
         let challenge = match client.recv_timeout(cfg.timeout, "challenge").await? {
-            ServerMsg::Challenge {
-                nonce_hex,
-                ..
-            } => nonce_hex,
+            ServerMsg::Challenge { nonce_hex, .. } => nonce_hex,
             ServerMsg::ProtocolError { message, .. } => {
                 return Err(ClientError::Handshake(message))
             }
@@ -134,8 +133,9 @@ impl GatewayClient {
     pub async fn send(&mut self, msg: &ClientMsg) -> Result<(), ClientError> {
         let bytes = match self.codec {
             WireCodec::Json => {
-                let mut b = serde_json::to_vec(msg)
-                    .map_err(|e| ClientError::Codec(crate::codec::CodecError::Json(e.to_string())))?;
+                let mut b = serde_json::to_vec(msg).map_err(|e| {
+                    ClientError::Codec(crate::codec::CodecError::Json(e.to_string()))
+                })?;
                 b.push(b'\n');
                 b
             }
@@ -144,8 +144,9 @@ impl GatewayClient {
                 let mut b = Vec::with_capacity(256);
                 let len = prost::Message::encoded_len(&env);
                 b.extend_from_slice(&(len as u32).to_be_bytes());
-                prost::Message::encode(&env, &mut b)
-                    .map_err(|e| ClientError::Codec(crate::codec::CodecError::Protobuf(e.to_string())))?;
+                prost::Message::encode(&env, &mut b).map_err(|e| {
+                    ClientError::Codec(crate::codec::CodecError::Protobuf(e.to_string()))
+                })?;
                 b
             }
         };

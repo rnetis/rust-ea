@@ -40,27 +40,25 @@ impl BookRegistry {
     pub fn ensure(&mut self, symbol: &Symbol, depth_supported: bool) -> &mut L2Book {
         let stale_after = self.stale_after_ms;
         let _ = stale_after;
-        self.books
-            .entry(symbol.clone())
-            .or_insert_with(|| {
-                let mut b = L2Book::new(symbol.clone(), MAX_BOOK_LEVELS);
-                if !depth_supported {
-                    // Mark the symbol explicitly rather than leaving it in the
-                    // "no snapshot yet" state, so the dashboard can distinguish
-                    // "broker does not publish depth" from "we are waiting".
-                    let snap = BookSnapshot {
-                        symbol: symbol.clone(),
-                        status: BookStatus::Unavailable,
-                        snapshot_id: 0,
-                        sequence: None,
-                        source_time_ns: 0,
-                        bids: Vec::new(),
-                        asks: Vec::new(),
-                    };
-                    let _ = b.apply_snapshot(&snap);
-                }
-                b
-            })
+        self.books.entry(symbol.clone()).or_insert_with(|| {
+            let mut b = L2Book::new(symbol.clone(), MAX_BOOK_LEVELS);
+            if !depth_supported {
+                // Mark the symbol explicitly rather than leaving it in the
+                // "no snapshot yet" state, so the dashboard can distinguish
+                // "broker does not publish depth" from "we are waiting".
+                let snap = BookSnapshot {
+                    symbol: symbol.clone(),
+                    status: BookStatus::Unavailable,
+                    snapshot_id: 0,
+                    sequence: None,
+                    source_time_ns: 0,
+                    bids: Vec::new(),
+                    asks: Vec::new(),
+                };
+                let _ = b.apply_snapshot(&snap);
+            }
+            b
+        })
     }
 
     pub fn get(&self, symbol: &Symbol) -> Option<&L2Book> {
@@ -128,8 +126,14 @@ mod tests {
             snapshot_id: 1,
             sequence: Some(1),
             source_time_ns: 1_000,
-            bids: vec![BookLevel { price: PriceTicks(100), quantity: Decimal::from(5) }],
-            asks: vec![BookLevel { price: PriceTicks(102), quantity: Decimal::from(5) }],
+            bids: vec![BookLevel {
+                price: PriceTicks(100),
+                quantity: Decimal::from(5),
+            }],
+            asks: vec![BookLevel {
+                price: PriceTicks(102),
+                quantity: Decimal::from(5),
+            }],
         }
     }
 
@@ -148,7 +152,8 @@ mod tests {
     fn unknown_symbol_is_registered_on_first_snapshot() {
         let mut reg = BookRegistry::new(3_000);
         assert!(reg.is_empty());
-        reg.apply(&snapshot("GBPUSD", BookStatus::Available)).unwrap();
+        reg.apply(&snapshot("GBPUSD", BookStatus::Available))
+            .unwrap();
         assert_eq!(reg.len(), 1);
         assert_eq!(
             reg.status_at(&sym("GBPUSD"), 1_000),
@@ -159,7 +164,8 @@ mod tests {
     #[test]
     fn depth_goes_stale_without_updates() {
         let mut reg = BookRegistry::new(1_000);
-        reg.apply(&snapshot("XAUUSD", BookStatus::Available)).unwrap();
+        reg.apply(&snapshot("XAUUSD", BookStatus::Available))
+            .unwrap();
         // Snapshot stamped at t = 1_000 ns.
         assert_eq!(
             reg.status_at(&sym("XAUUSD"), 1_000),
@@ -180,8 +186,10 @@ mod tests {
     #[test]
     fn summaries_expose_imbalance_only_when_available() {
         let mut reg = BookRegistry::new(3_000);
-        reg.apply(&snapshot("EURUSD", BookStatus::Available)).unwrap();
-        reg.apply(&snapshot("GBPUSD", BookStatus::Unavailable)).unwrap();
+        reg.apply(&snapshot("EURUSD", BookStatus::Available))
+            .unwrap();
+        reg.apply(&snapshot("GBPUSD", BookStatus::Unavailable))
+            .unwrap();
         let s = reg.summaries(1_000);
         let eur = s.iter().find(|x| x.symbol.as_str() == "EURUSD").unwrap();
         let gbp = s.iter().find(|x| x.symbol.as_str() == "GBPUSD").unwrap();

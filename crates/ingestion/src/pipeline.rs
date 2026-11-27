@@ -143,12 +143,8 @@ impl IngestionPipeline {
             source_age_ms: verdict.source_age_ms,
         };
 
-        let record = RecordedEvent::from_event(
-            &event,
-            &self.account_alias,
-            &final_verdict,
-            &spec.scale,
-        );
+        let record =
+            RecordedEvent::from_event(&event, &self.account_alias, &final_verdict, &spec.scale);
 
         let recorded = match self.sink.append(std::slice::from_ref(&record)).await {
             Ok(()) => {
@@ -206,10 +202,7 @@ impl IngestionPipeline {
     }
 
     pub fn stream_state_counts(&self) -> (u64, u64) {
-        let seq = self
-            .sequencer
-            .lock()
-            .unwrap_or_else(|p| p.into_inner());
+        let seq = self.sequencer.lock().unwrap_or_else(|p| p.into_inner());
         (seq.total_gaps(), seq.total_duplicates())
     }
 }
@@ -304,10 +297,10 @@ mod tests {
         let outcome = pipeline.handle(event(1, Some(1), old), &spec()).await;
         assert!(!outcome.accepted);
         assert!(outcome.recorded, "rejected events must still be archived");
-        assert!(matches!(
-            sub.try_next(),
-            None
-        ));
+        assert!(
+            sub.try_next().is_none(),
+            "rejected events must not be published"
+        );
         assert_eq!(pipeline.stats().rejected, 1);
     }
 

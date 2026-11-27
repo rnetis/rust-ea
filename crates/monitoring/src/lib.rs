@@ -191,15 +191,24 @@ impl HealthRegistry {
             .or_insert_with(|| InstrumentHealth::new(symbol, depth_supported));
     }
 
-    pub fn on_quote(&self, symbol: &str, bid_ticks: i64, ask_ticks: i64, source_time_ns: i64, accepted: bool) {
+    pub fn on_quote(
+        &self,
+        symbol: &str,
+        bid_ticks: i64,
+        ask_ticks: i64,
+        source_time_ns: i64,
+        accepted: bool,
+    ) {
         let map = self.instruments.read().unwrap_or_else(|p| p.into_inner());
         if let Some(i) = map.get(symbol) {
             i.quotes.fetch_add(1, Ordering::Relaxed);
             if !accepted {
                 i.rejected.fetch_add(1, Ordering::Relaxed);
             }
-            i.last_quote_ticks_ns.store(source_time_ns, Ordering::Relaxed);
-            i.spread_ticks.store(ask_ticks - bid_ticks, Ordering::Relaxed);
+            i.last_quote_ticks_ns
+                .store(source_time_ns, Ordering::Relaxed);
+            i.spread_ticks
+                .store(ask_ticks - bid_ticks, Ordering::Relaxed);
             i.bid_ticks.store(bid_ticks, Ordering::Relaxed);
             i.ask_ticks.store(ask_ticks, Ordering::Relaxed);
         }
@@ -209,8 +218,10 @@ impl HealthRegistry {
         let map = self.instruments.read().unwrap_or_else(|p| p.into_inner());
         if let Some(i) = map.get(symbol) {
             i.books.fetch_add(1, Ordering::Relaxed);
-            i.last_book_ticks_ns.store(source_time_ns, Ordering::Relaxed);
-            i.book_status.store(book_status_code(status), Ordering::Relaxed);
+            i.last_book_ticks_ns
+                .store(source_time_ns, Ordering::Relaxed);
+            i.book_status
+                .store(book_status_code(status), Ordering::Relaxed);
         }
     }
 
@@ -263,9 +274,9 @@ impl HealthRegistry {
         };
         let active = self.sessions_active.load(Ordering::Relaxed).max(0) as u64;
 
-        let feeding = instruments.iter().any(|i| {
-            i.quote_age_ms >= 0 && i.quote_age_ms <= self.stale_quote_ms
-        });
+        let feeding = instruments
+            .iter()
+            .any(|i| i.quote_age_ms >= 0 && i.quote_age_ms <= self.stale_quote_ms);
         let status = if active == 0 {
             "down"
         } else if !feeding || self.sink_errors.load(Ordering::Relaxed) > 0 {
@@ -303,7 +314,9 @@ impl HealthRegistry {
     pub fn render_prometheus(&self) -> String {
         let s = self.snapshot();
         let mut out = String::with_capacity(2048);
-        out.push_str("# HELP quant_feed_connected Whether at least one gateway session is active.\n");
+        out.push_str(
+            "# HELP quant_feed_connected Whether at least one gateway session is active.\n",
+        );
         out.push_str("# TYPE quant_feed_connected gauge\n");
         out.push_str(&format!(
             "quant_feed_connected {}\n",
@@ -432,8 +445,12 @@ mod tests {
         h.register_instrument("EURUSD", false);
         h.on_session_open();
         let alerts = h.alerts();
-        assert!(alerts.iter().any(|a| a.starts_with("DEPTH_") && a.ends_with("XAUUSD")));
-        assert!(!alerts.iter().any(|a| a.ends_with("EURUSD") && a.starts_with("DEPTH_")));
+        assert!(alerts
+            .iter()
+            .any(|a| a.starts_with("DEPTH_") && a.ends_with("XAUUSD")));
+        assert!(!alerts
+            .iter()
+            .any(|a| a.ends_with("EURUSD") && a.starts_with("DEPTH_")));
     }
 
     #[test]

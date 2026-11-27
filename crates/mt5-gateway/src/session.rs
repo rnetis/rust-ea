@@ -69,7 +69,10 @@ pub struct Session {
 
 impl Session {
     /// Accept a connection: detect codec, read `hello`, challenge, verify.
-    pub async fn accept(mut stream: TcpStream, config: SessionConfig) -> Result<Self, SessionError> {
+    pub async fn accept(
+        mut stream: TcpStream,
+        config: SessionConfig,
+    ) -> Result<Self, SessionError> {
         let _ = stream.set_nodelay(true);
         let peer = stream.peer_addr()?;
 
@@ -151,8 +154,12 @@ impl Session {
             )
             .await?;
 
-            let response = match next_with_timeout(&mut stream, &mut decoder, config.handshake_timeout)
-                .await
+            let response = match next_with_timeout(
+                &mut stream,
+                &mut decoder,
+                config.handshake_timeout,
+            )
+            .await
             {
                 Ok(response) => response,
                 Err(err) => {
@@ -202,7 +209,7 @@ impl Session {
             }
         }
 
-        let session_id = format!("sess-{}", hex::encode(&random_bytes_8()));
+        let session_id = format!("sess-{}", hex::encode(random_bytes_8()));
         let authenticated_at_ns = now_wall_ns();
         send(
             &mut stream,
@@ -256,7 +263,8 @@ impl Session {
                 self.messages_received += 1;
                 return Ok(Some(msg));
             }
-            let n = match tokio::time::timeout(self.idle_timeout, self.stream.read(&mut buf)).await {
+            let n = match tokio::time::timeout(self.idle_timeout, self.stream.read(&mut buf)).await
+            {
                 Ok(Ok(0)) => return Ok(None),
                 Ok(Ok(n)) => n,
                 Ok(Err(e)) => return Err(SessionError::Io(e)),

@@ -16,10 +16,12 @@ use sha2::Sha256;
 
 use crate::wire::AUTH_CONTEXT_PREFIX;
 
+/// Minimum accepted length of the shared secret, in bytes.
+pub const MIN_SECRET_BYTES: usize = 16;
+
 /// Raw HMAC-SHA256 over arbitrary bytes, hex encoded.
 pub fn hmac_sha256_hex(secret: &[u8], data: &[u8]) -> String {
-    let mut mac = Hmac::<Sha256>::new_from_slice(secret)
-        .expect("HMAC accepts keys of any length");
+    let mut mac = Hmac::<Sha256>::new_from_slice(secret).expect("HMAC accepts keys of any length");
     mac.update(data);
     hex::encode(mac.finalize().into_bytes())
 }
@@ -35,8 +37,7 @@ pub fn verify_hmac_hex(secret: &[u8], nonce_hex: &str, provided_hex: &str) -> bo
     let Ok(provided) = hex::decode(provided_hex.trim()) else {
         return false;
     };
-    let mut mac = Hmac::<Sha256>::new_from_slice(secret)
-        .expect("HMAC accepts keys of any length");
+    let mut mac = Hmac::<Sha256>::new_from_slice(secret).expect("HMAC accepts keys of any length");
     mac.update(AUTH_CONTEXT_PREFIX.as_bytes());
     mac.update(nonce_hex.as_bytes());
     mac.verify_slice(&provided).is_ok()
@@ -78,7 +79,7 @@ pub struct Authenticator {
 
 impl Authenticator {
     pub fn new(secret: Vec<u8>, nonce_ttl: Duration, max_attempts: u32) -> Result<Self, AuthError> {
-        if secret.len() < 16 {
+        if secret.len() < MIN_SECRET_BYTES {
             return Err(AuthError::WeakSecret(secret.len()));
         }
         if nonce_ttl.is_zero() {
@@ -158,7 +159,7 @@ fn constant_time_eq(a: &[u8], b: &[u8]) -> bool {
 
 #[derive(Debug, thiserror::Error, PartialEq)]
 pub enum AuthError {
-    #[error("shared secret must be at least 16 bytes, got {0}")]
+    #[error("shared secret must be at least {MIN_SECRET_BYTES} bytes, got {0}")]
     WeakSecret(usize),
     #[error("nonce time-to-live must be positive")]
     InvalidTtl,
@@ -205,7 +206,10 @@ mod tests {
         let auth = Authenticator::new(SECRET.to_vec(), Duration::from_secs(5), 3).unwrap();
         let ch = auth.issue_challenge(0);
         let mac = compute_hmac_hex(b"wrong-secret-wrong-secret", &ch.nonce_hex);
-        assert_eq!(auth.verify(&ch, &ch.nonce_hex, &mac, 0), AuthOutcome::BadMac);
+        assert_eq!(
+            auth.verify(&ch, &ch.nonce_hex, &mac, 0),
+            AuthOutcome::BadMac
+        );
     }
 
     #[test]

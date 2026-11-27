@@ -24,7 +24,7 @@ fn main() {
 
     println!("forex-quant · engine process");
     println!("{}", "─".repeat(64));
-    println!("{:<26} {:>6}  {:<28} {}", "component", "phase", "crate", "state");
+    println!("{:<26} {:>6}  {:<28} state", "component", "phase", "crate");
     println!("{}", "─".repeat(64));
     for (name, phase, krate, ready) in phases {
         println!(

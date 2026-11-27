@@ -59,19 +59,22 @@ pub struct EventSubscriber {
 
 impl EventSubscriber {
     /// Receive the next event, or `Err(skipped)` when the subscriber lagged.
+    ///
+    /// Recovering from a lag is the caller's decision: the skipped events are
+    /// gone, so the caller must treat the next event as the start of a new
+    /// contiguous run and record the gap explicitly.
     pub async fn next(&mut self) -> Result<MarketEvent, u64> {
-        loop {
-            match self.rx.recv().await {
-                Ok(e) => return Ok(e),
-                Err(broadcast::error::RecvError::Lagged(skipped)) => {
-                    tracing::warn!(skipped, "event subscriber lagged; events were dropped");
-                    return Err(skipped);
-                }
-                Err(broadcast::error::RecvError::Closed) => {
-                    // The bus was dropped: park forever rather than spin.
-                    std::future::pending::<()>().await;
-                    unreachable!("pending() never resolves");
-                }
+        match self.rx.recv().await {
+            Ok(e) => Ok(e),
+            Err(broadcast::error::RecvError::Lagged(skipped)) => {
+                tracing::warn!(skipped, "event subscriber lagged; events were dropped");
+                Err(skipped)
+            }
+            Err(broadcast::error::RecvError::Closed) => {
+                // The bus was dropped, so no further event can ever arrive.
+                // Park instead of spinning or returning a fabricated event.
+                std::future::pending::<()>().await;
+                unreachable!("pending() never resolves")
             }
         }
     }

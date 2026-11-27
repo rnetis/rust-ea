@@ -73,7 +73,14 @@ async fn records_a_session_recovers_from_disconnect_and_replays_deterministicall
     for seq in 1..=20u64 {
         let (bid, ask) = walk.next_quote();
         client
-            .send_quote("EURUSD", &bid, &ask, base + (seq as i64) * 1_000_000, seq, None)
+            .send_quote(
+                "EURUSD",
+                &bid,
+                &ask,
+                base + (seq as i64) * 1_000_000,
+                seq,
+                None,
+            )
             .await
             .expect("quote sent");
     }
@@ -97,7 +104,14 @@ async fn records_a_session_recovers_from_disconnect_and_replays_deterministicall
     for seq in 21..=30u64 {
         let (bid, ask) = walk.next_quote();
         client
-            .send_quote("EURUSD", &bid, &ask, base + (seq as i64) * 1_000_000, seq, None)
+            .send_quote(
+                "EURUSD",
+                &bid,
+                &ask,
+                base + (seq as i64) * 1_000_000,
+                seq,
+                None,
+            )
             .await
             .expect("quote sent after reconnect");
     }
@@ -108,8 +122,14 @@ async fn records_a_session_recovers_from_disconnect_and_replays_deterministicall
 
     let stats = bridge.pipeline.stats();
     assert_eq!(stats.received, 30);
-    assert_eq!(stats.accepted, 30, "all quotes were fresh and inside limits");
-    assert_eq!(stats.sequence_gaps, 0, "the reconnect must not create a gap");
+    assert_eq!(
+        stats.accepted, 30,
+        "all quotes were fresh and inside limits"
+    );
+    assert_eq!(
+        stats.sequence_gaps, 0,
+        "the reconnect must not create a gap"
+    );
     assert_eq!(stats.sink_errors, 0);
 
     bridge.stop().await;
@@ -131,7 +151,11 @@ async fn records_a_session_recovers_from_disconnect_and_replays_deterministicall
         assert_eq!(record.event_type, "quote");
         assert!(record.accepted, "fresh quotes are accepted: {record:?}");
         match &record.payload {
-            RecordedPayload::Quote { bid_ticks, ask_ticks, .. } => {
+            RecordedPayload::Quote {
+                bid_ticks,
+                ask_ticks,
+                ..
+            } => {
                 assert_eq!(ask_ticks - bid_ticks, 2, "two-tick spread is preserved");
                 assert!(*bid_ticks > 0);
             }
@@ -141,10 +165,11 @@ async fn records_a_session_recovers_from_disconnect_and_replays_deterministicall
 
     // ---- deterministic replay -------------------------------------------
     let digest_a = recording.digest();
-    let digest_b = Recording::load(&recording_dir)
-        .expect("reload")
-        .digest();
-    assert_eq!(digest_a, digest_b, "the same bytes must yield the same digest");
+    let digest_b = Recording::load(&recording_dir).expect("reload").digest();
+    assert_eq!(
+        digest_a, digest_b,
+        "the same bytes must yield the same digest"
+    );
 
     let mut replayed = 0usize;
     for record in &recording.records {
@@ -157,7 +182,10 @@ async fn records_a_session_recovers_from_disconnect_and_replays_deterministicall
     // The recording is the source of truth: it keeps the raw event shape.
     let first = &recording.records[0];
     assert!(
-        recording.records.windows(2).all(|w| w[1].source_time_ns >= w[0].source_time_ns),
+        recording
+            .records
+            .windows(2)
+            .all(|w| w[1].source_time_ns >= w[0].source_time_ns),
         "source timestamps are non-decreasing"
     );
     assert_eq!(first.symbol, "EURUSD");
@@ -229,7 +257,14 @@ async fn protobuf_sessions_record_the_same_events_as_json() {
     for seq in 1..=5u64 {
         let (bid, ask) = gold.next_quote();
         client
-            .send_quote("XAUUSD", &bid, &ask, base + (seq as i64) * 1_000_000, seq, None)
+            .send_quote(
+                "XAUUSD",
+                &bid,
+                &ask,
+                base + (seq as i64) * 1_000_000,
+                seq,
+                None,
+            )
             .await
             .expect("quote");
     }
@@ -274,7 +309,14 @@ async fn stale_quotes_are_archived_but_rejected() {
     for seq in 1..=3u64 {
         let (bid, ask) = walk.next_quote();
         client
-            .send_quote("GBPUSD", &bid, &ask, stale_base + (seq as i64) * 1_000_000, seq, None)
+            .send_quote(
+                "GBPUSD",
+                &bid,
+                &ask,
+                stale_base + (seq as i64) * 1_000_000,
+                seq,
+                None,
+            )
             .await
             .expect("quote");
     }

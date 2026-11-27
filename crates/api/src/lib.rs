@@ -100,17 +100,24 @@ fn route(state: &AppState, method: &str, path: &str) -> Vec<u8> {
             let mut value = serde_json::to_value(&snapshot).unwrap_or_default();
             if let Some(obj) = value.as_object_mut() {
                 obj.insert("account_alias".into(), state.account_alias.clone().into());
-                obj.insert("recording_directory".into(), state.recording_dir.clone().into());
-                obj.insert("software_version".into(), state.software_version.clone().into());
                 obj.insert(
-                    "alerts".into(),
-                    serde_json::json!(state.health.alerts()),
+                    "recording_directory".into(),
+                    state.recording_dir.clone().into(),
                 );
+                obj.insert(
+                    "software_version".into(),
+                    state.software_version.clone().into(),
+                );
+                obj.insert("alerts".into(), serde_json::json!(state.health.alerts()));
                 obj.insert("phase".into(), serde_json::json!(1));
             }
             json_response(code, &value)
         }
-        "/metrics" => text_response(200, "text/plain; version=0.0.4", state.health.render_prometheus()),
+        "/metrics" => text_response(
+            200,
+            "text/plain; version=0.0.4",
+            state.health.render_prometheus(),
+        ),
         "/api/v1/instruments" => json_response(
             200,
             &serde_json::json!({
@@ -124,7 +131,10 @@ fn route(state: &AppState, method: &str, path: &str) -> Vec<u8> {
             market_state(state, &symbol)
         }
         p if p.starts_with("/api/v1/") => not_implemented(p),
-        _ => json_response(404, &serde_json::json!({"error": "not_found", "path": path})),
+        _ => json_response(
+            404,
+            &serde_json::json!({"error": "not_found", "path": path}),
+        ),
     }
 }
 
@@ -347,7 +357,10 @@ mod tests {
             let r = route(&state(), "GET", path);
             let text = String::from_utf8_lossy(&r);
             assert!(text.starts_with("HTTP/1.1 501"), "{path}: {text}");
-            assert!(text.contains(&format!("\"phase\": {phase}")), "{path}: {text}");
+            assert!(
+                text.contains(&format!("\"phase\": {phase}")),
+                "{path}: {text}"
+            );
         }
     }
 
@@ -361,7 +374,8 @@ mod tests {
 
     #[test]
     fn request_line_parsing_drops_the_query_string() {
-        let (m, p) = parse_request_line("GET /api/v1/market/eurusd?x=1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
+        let (m, p) =
+            parse_request_line("GET /api/v1/market/eurusd?x=1 HTTP/1.1\r\nHost: localhost\r\n\r\n");
         assert_eq!(m, "GET");
         assert_eq!(p, "/api/v1/market/eurusd");
     }

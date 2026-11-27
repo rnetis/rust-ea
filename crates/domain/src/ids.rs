@@ -23,7 +23,10 @@ impl Symbol {
         if s.len() < 3 || s.len() > 16 {
             return Err(SymbolError::Length(s.len()));
         }
-        if !s.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_') {
+        if !s
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_')
+        {
             return Err(SymbolError::Charset(s));
         }
         Ok(Symbol(s))

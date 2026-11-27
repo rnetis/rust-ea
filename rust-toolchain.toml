@@ -1,0 +1,6 @@
+[toolchain]
+# Pinned so that a local build, CI and a release artefact agree on the compiler.
+# Raise this deliberately, together with the CI workflow, never implicitly.
+channel = "1.100.0"
+profile = "minimal"
+components = ["rustfmt", "clippy"]

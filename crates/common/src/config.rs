@@ -72,6 +72,14 @@ pub struct WireConfig {
     pub idle_timeout_ms: u64,
     /// Bounded reordering window applied to per-stream sequence numbers.
     pub reorder_window: u64,
+    /// Permit both listeners to bind a non-loopback address.
+    ///
+    /// The architecture assumes the EA and this process share a host. Refusing
+    /// a non-loopback bind by default means a copy/paste misconfiguration
+    /// cannot silently expose an unauthenticated feed socket or the read-only
+    /// HTTP surface to a network.
+    #[serde(default)]
+    pub allow_non_loopback: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -216,20 +224,78 @@ impl Config {
                 self.wire.max_frame_bytes
             )));
         }
-        if self.wire.listen.parse::<std::net::SocketAddr>().is_err() {
-            return Err(ConfigError::invalid(format!(
+        let wire_addr: std::net::SocketAddr = self.wire.listen.parse().map_err(|_| {
+            ConfigError::invalid(format!(
                 "wire.listen is not a socket address: {}",
                 self.wire.listen
-            )));
-        }
-        if self.health.listen.parse::<std::net::SocketAddr>().is_err() {
-            return Err(ConfigError::invalid(format!(
+            ))
+        })?;
+        let health_addr: std::net::SocketAddr = self.health.listen.parse().map_err(|_| {
+            ConfigError::invalid(format!(
                 "health.listen is not a socket address: {}",
                 self.health.listen
-            )));
+            ))
+        })?;
+        if !self.wire.allow_non_loopback {
+            for (name, addr) in [("wire.listen", wire_addr), ("health.listen", health_addr)] {
+                if !addr.ip().is_loopback() {
+                    return Err(ConfigError::invalid(format!(
+                        "{name} is {} but is not a loopback address; set \
+                         wire.allow_non_loopback = true only if this process really must \
+                         be reachable from another host",
+                        addr
+                    )));
+                }
+            }
+        }
+        if self.wire.handshake_timeout_ms == 0 {
+            return Err(ConfigError::invalid(
+                "wire.handshake_timeout_ms must be positive",
+            ));
+        }
+        if self.wire.idle_timeout_ms == 0 {
+            return Err(ConfigError::invalid(
+                "wire.idle_timeout_ms must be positive",
+            ));
+        }
+        if self.auth.shared_secret_env.trim().is_empty() {
+            return Err(ConfigError::invalid(
+                "auth.shared_secret_env must name an environment variable",
+            ));
+        }
+        if self.auth.nonce_ttl_ms == 0 {
+            return Err(ConfigError::invalid("auth.nonce_ttl_ms must be positive"));
+        }
+        if self.auth.max_auth_attempts == 0 {
+            return Err(ConfigError::invalid(
+                "auth.max_auth_attempts must be at least 1",
+            ));
+        }
+        if self.auth.max_clock_skew_ms < 0 {
+            return Err(ConfigError::invalid(
+                "auth.max_clock_skew_ms must not be negative",
+            ));
+        }
+        if self.recording.flush_interval_ms == 0 {
+            return Err(ConfigError::invalid(
+                "recording.flush_interval_ms must be positive",
+            ));
         }
         if self.quality.stale_quote_ms <= 0 {
-            return Err(ConfigError::invalid("quality.stale_quote_ms must be positive"));
+            return Err(ConfigError::invalid(
+                "quality.stale_quote_ms must be positive",
+            ));
+        }
+        if self.quality.stale_book_ms <= 0 {
+            return Err(ConfigError::invalid(
+                "quality.stale_book_ms must be positive",
+            ));
+        }
+        if self.quality.max_quote_age_ms < self.quality.stale_quote_ms {
+            return Err(ConfigError::invalid(
+                "quality.max_quote_age_ms must be at least quality.stale_quote_ms, \
+                 otherwise an event could be accepted and stale at the same time",
+            ));
         }
         if self.instruments.is_empty() {
             return Err(ConfigError::invalid(
@@ -312,6 +378,7 @@ pub fn dev_config() -> Config {
             handshake_timeout_ms: 5_000,
             idle_timeout_ms: 15_000,
             reorder_window: 8,
+            allow_non_loopback: false,
         },
         auth: AuthConfig {
             shared_secret_env: "QUANT_GATEWAY_SECRET".to_string(),
@@ -394,6 +461,49 @@ mod tests {
     fn zero_tick_size_is_rejected() {
         let mut cfg = dev_config();
         cfg.instruments[0].tick_size = Decimal::ZERO;
+        assert!(cfg.validate().is_err());
+    }
+
+    #[test]
+    fn the_shipped_configuration_is_valid_and_hardened() {
+        let text = include_str!("../../../configs/default.toml");
+        let cfg = Config::from_toml_str(text, "configs/default.toml")
+            .expect("the shipped configuration must validate");
+        assert!(
+            !cfg.auth.allow_insecure_dev_secret,
+            "the production configuration must not accept the development secret"
+        );
+        assert!(
+            cfg.auth.shared_secret_fallback.is_none(),
+            "the production configuration must not ship a fallback secret"
+        );
+        assert!(!cfg.wire.allow_non_loopback);
+        assert!(cfg.wire.listen.starts_with("127.0.0.1:"));
+        assert!(cfg.health.listen.starts_with("127.0.0.1:"));
+    }
+
+    #[test]
+    fn a_non_loopback_listener_requires_an_explicit_opt_in() {
+        let mut cfg = dev_config();
+        cfg.wire.listen = "0.0.0.0:5555".to_string();
+        let err = cfg.validate().unwrap_err().to_string();
+        assert!(err.contains("not a loopback address"), "{err}");
+
+        cfg.wire.allow_non_loopback = true;
+        cfg.validate().expect("the opt-in makes the bind legal");
+    }
+
+    #[test]
+    fn a_zero_idle_timeout_is_rejected() {
+        let mut cfg = dev_config();
+        cfg.wire.idle_timeout_ms = 0;
+        assert!(cfg.validate().is_err());
+    }
+
+    #[test]
+    fn an_acceptance_window_shorter_than_staleness_is_rejected() {
+        let mut cfg = dev_config();
+        cfg.quality.max_quote_age_ms = cfg.quality.stale_quote_ms - 1;
         assert!(cfg.validate().is_err());
     }
 

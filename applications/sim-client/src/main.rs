@@ -10,11 +10,11 @@
 use std::time::{Duration, Instant};
 
 use anyhow::{bail, Context};
+use quant_common::config::WireCodec;
 use quant_common::time::now_wall_ns;
 use quant_mt5_gateway::client::{GatewayClient, GatewayClientConfig};
 use quant_mt5_gateway::sim::{wire_spec_for, PriceWalk};
 use quant_mt5_gateway::wire::{WireBookSnapshot, WireLevel};
-use quant_common::config::WireCodec;
 
 const DEV_SECRET: &str = "dev-insecure-secret-change-me";
 
@@ -69,8 +69,8 @@ fn parse_args() -> anyhow::Result<Args> {
             }
             "--codec" => {
                 let raw = value(i, "--codec")?;
-                args.codec = WireCodec::parse(&raw)
-                    .with_context(|| format!("unknown codec `{raw}`"))?;
+                args.codec =
+                    WireCodec::parse(&raw).with_context(|| format!("unknown codec `{raw}`"))?;
                 i += 2;
             }
             "--symbols" => {
@@ -157,8 +157,18 @@ fn book_snapshot(walk: &SymbolWalk, snapshot_id: u64) -> WireBookSnapshot {
         seq: None,
         source_time_ns: now_wall_ns(),
         levels: vec![
-            WireLevel { side: 0, level: 0, price: bid, quantity: "3.0".to_string() },
-            WireLevel { side: 1, level: 0, price: ask, quantity: "2.5".to_string() },
+            WireLevel {
+                side: 0,
+                level: 0,
+                price: bid,
+                quantity: "3.0".to_string(),
+            },
+            WireLevel {
+                side: 1,
+                level: 0,
+                price: ask,
+                quantity: "2.5".to_string(),
+            },
         ],
     }
 }
@@ -265,7 +275,10 @@ async fn main() -> anyhow::Result<()> {
         }
     }
 
-    println!("sim-client: sent {sent} quotes across {} symbols", walks.len());
+    println!(
+        "sim-client: sent {sent} quotes across {} symbols",
+        walks.len()
+    );
     Ok(())
 }
 

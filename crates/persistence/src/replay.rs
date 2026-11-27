@@ -195,12 +195,12 @@ impl IntoMarketEvent for RecordedEvent {
                 for l in levels {
                     let level = BookLevel {
                         price: PriceTicks(l.price_ticks),
-                        quantity: rust_decimal::Decimal::from_str_exact(&l.quantity).map_err(|e| {
-                            ReplayError::Record {
+                        quantity: rust_decimal::Decimal::from_str_exact(&l.quantity).map_err(
+                            |e| ReplayError::Record {
                                 event_id: self.event_id,
                                 reason: format!("book quantity `{}`: {e}", l.quantity),
-                            }
-                        })?,
+                            },
+                        )?,
                     };
                     match l.side {
                         0 => bids.push(level),

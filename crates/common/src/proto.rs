@@ -10,4 +10,4 @@ pub mod quant {
     }
 }
 
-pub use quant::v1 as v1;
+pub use quant::v1;

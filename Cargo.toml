@@ -109,6 +109,15 @@ quant-server = { path = "applications/quant-server" }
 quant-replay-cli = { path = "applications/replay-cli" }
 quant-sim-client = { path = "applications/sim-client" }
 
+[profile.release]
+# Deployed artefact. Thin LTO with a single codegen unit removes the call
+# overhead between crates in the ingest path without fat-LTO build times.
+lto = "thin"
+codegen-units = 1
+# Prices and risk are integer arithmetic: an overflow is a defect, so keep the
+# checks enabled in release builds instead of wrapping silently.
+overflow-checks = true
+
 # Financial arithmetic policy
 # ---------------------------
 # Order prices and monetary risk are carried as i64 tick units derived from the

@@ -113,8 +113,8 @@ impl L2Book {
 
         let mut bids = snap.bids.clone();
         let mut asks = snap.asks.clone();
-        bids.sort_by(|a, b| b.price.cmp(&a.price));
-        asks.sort_by(|a, b| a.price.cmp(&b.price));
+        bids.sort_by_key(|a| std::cmp::Reverse(a.price));
+        asks.sort_by_key(|a| a.price);
         bids.truncate(self.max_levels);
         asks.truncate(self.max_levels);
         bids.retain(|l| l.quantity > Decimal::ZERO);
@@ -222,11 +222,17 @@ mod tests {
             source_time_ns: 1_000_000_000,
             bids: bids
                 .iter()
-                .map(|(p, q)| BookLevel { price: PriceTicks(*p), quantity: Decimal::from(*q) })
+                .map(|(p, q)| BookLevel {
+                    price: PriceTicks(*p),
+                    quantity: Decimal::from(*q),
+                })
                 .collect(),
             asks: asks
                 .iter()
-                .map(|(p, q)| BookLevel { price: PriceTicks(*p), quantity: Decimal::from(*q) })
+                .map(|(p, q)| BookLevel {
+                    price: PriceTicks(*p),
+                    quantity: Decimal::from(*q),
+                })
                 .collect(),
         }
     }

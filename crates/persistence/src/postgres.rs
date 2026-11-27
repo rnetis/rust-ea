@@ -164,9 +164,7 @@ impl EventSink for PostgresSink {
                     .await
                     .map_err(|e| SinkError::Backend(e.to_string()))?;
                 }
-                RecordedPayload::BookSnapshot {
-                    status, levels, ..
-                } => {
+                RecordedPayload::BookSnapshot { status, levels, .. } => {
                     if status != "AVAILABLE" {
                         continue;
                     }

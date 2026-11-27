@@ -32,10 +32,10 @@ use quant_event_bus::EventBus;
 use quant_ingestion::quality::QualityPolicy;
 use quant_ingestion::sequence::SequenceVerdict;
 use quant_ingestion::{EventSink, IngestionPipeline};
-use quant_mt5_gateway::auth::Authenticator;
+use quant_monitoring::HealthRegistry;
+use quant_mt5_gateway::auth::{Authenticator, MIN_SECRET_BYTES};
 use quant_mt5_gateway::session::{Session, SessionConfig, SessionError};
 use quant_mt5_gateway::wire::{ClientMsg, ServerMsg, SCHEMA_VERSION};
-use quant_monitoring::HealthRegistry;
 use quant_normalization::{Normalizer, SpecRegistry};
 use quant_orderbook::BookRegistry;
 use quant_persistence::jsonl::default_session_directory;
@@ -81,6 +81,25 @@ impl Bridge {
             .auth
             .resolve_secret()
             .context("gateway shared secret is not configured")?;
+        // A short secret is an HMAC key of negligible strength: refuse it rather
+        // than run a link whose authentication can be brute-forced offline.
+        if secret.len() < MIN_SECRET_BYTES {
+            anyhow::bail!(
+                "gateway shared secret is {} bytes; at least {MIN_SECRET_BYTES} are required \
+                 (generate one with `openssl rand -hex 32`)",
+                secret.len()
+            );
+        }
+        if std::env::var(&config.auth.shared_secret_env)
+            .map(|v| v.is_empty())
+            .unwrap_or(true)
+        {
+            tracing::warn!(
+                env = %config.auth.shared_secret_env,
+                "shared secret came from the configuration fallback, not the environment; \
+                 this configuration must not be used against a live account"
+            );
+        }
 
         // --- contract specifications (broker values, then configured ceilings)
         let mut registry = SpecRegistry::new();
@@ -248,9 +267,7 @@ impl Bridge {
             api_addr = Some(api_listener.local_addr()?);
             let state = quant_api::AppState {
                 health: health.clone(),
-                instruments: Arc::new(
-                    specs.iter().map(instrument_info).collect::<Vec<_>>(),
-                ),
+                instruments: Arc::new(specs.iter().map(instrument_info).collect::<Vec<_>>()),
                 account_alias: config.account_alias.clone(),
                 codec: config.wire.codec.as_str().to_string(),
                 recording_dir: recording_dir.display().to_string(),
@@ -370,7 +387,14 @@ async fn dispatch(ctx: &Ctx, session: &mut Session, msg: ClientMsg) -> Action {
     match msg {
         ClientMsg::Hello { .. } | ClientMsg::Auth { .. } => {
             // Already handled by the handshake; a second one is a protocol error.
-            let _ = ack(session, "handshake", None, "rejected", "already authenticated").await;
+            let _ = ack(
+                session,
+                "handshake",
+                None,
+                "rejected",
+                "already authenticated",
+            )
+            .await;
             Action::Close
         }
 
@@ -469,9 +493,7 @@ async fn dispatch(ctx: &Ctx, session: &mut Session, msg: ClientMsg) -> Action {
                 return Action::Continue;
             };
             let (symbol, reason) = match &event.payload {
-                MarketPayload::BookUnavailable { reason } => {
-                    (event.symbol.clone(), reason.clone())
-                }
+                MarketPayload::BookUnavailable { reason } => (event.symbol.clone(), reason.clone()),
                 _ => return Action::Continue,
             };
             ctx.health.on_book(
@@ -491,7 +513,12 @@ async fn dispatch(ctx: &Ctx, session: &mut Session, msg: ClientMsg) -> Action {
             events_dropped,
             ..
         } => {
-            tracing::debug!(client_time_ns, events_sent, events_dropped, "gateway heartbeat");
+            tracing::debug!(
+                client_time_ns,
+                events_sent,
+                events_dropped,
+                "gateway heartbeat"
+            );
             let _ = session
                 .send(&ServerMsg::Ping {
                     server_time_ns: now_wall_ns(),
@@ -512,7 +539,14 @@ async fn dispatch(ctx: &Ctx, session: &mut Session, msg: ClientMsg) -> Action {
                     let _ = ack(session, "execution_report", None, "ok", "recorded").await;
                 }
                 Err(err) => {
-                    let _ = ack(session, "execution_report", None, "rejected", &err.to_string()).await;
+                    let _ = ack(
+                        session,
+                        "execution_report",
+                        None,
+                        "rejected",
+                        &err.to_string(),
+                    )
+                    .await;
                 }
             }
             Action::Continue

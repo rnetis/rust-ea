@@ -3,7 +3,7 @@
 //! Two encodings, one logical protocol:
 //!  * JSON       - newline delimited, used by the MQL5 EA (`SocketSend`).
 //!  * Protobuf   - 4-byte big-endian length prefix, used in production and for
-//!                 archival, generated from `proto/quant/v1`.
+//!    archival, generated from `proto/quant/v1`.
 //!
 //! Framing is length-delimited in both cases so that a partially received
 //! message can never be parsed as a complete one.
@@ -146,7 +146,8 @@ impl FrameDecoder {
                 if self.buf.len() < 4 {
                     return Ok(None);
                 }
-                let len = u32::from_be_bytes([self.buf[0], self.buf[1], self.buf[2], self.buf[3]]) as usize;
+                let len = u32::from_be_bytes([self.buf[0], self.buf[1], self.buf[2], self.buf[3]])
+                    as usize;
                 if len > self.max_frame {
                     return Err(CodecError::FrameTooLarge(len));
                 }
@@ -206,11 +207,8 @@ mod tests {
 
     #[test]
     fn json_frames_are_newline_delimited() {
-        let bytes = encode_server_msg(
-            WireCodec::Json,
-            &ServerMsg::Ping { server_time_ns: 1 },
-        )
-        .unwrap();
+        let bytes =
+            encode_server_msg(WireCodec::Json, &ServerMsg::Ping { server_time_ns: 1 }).unwrap();
         assert!(bytes.ends_with(b"\n"));
     }
 

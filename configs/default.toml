@@ -7,27 +7,31 @@
 #   environment variable before starting the bridge, and enter the *same* value
 #   in the EA's `InpAuthSecret` input:
 #
-#       export QUANT_GATEWAY_SECRET='<32+ random bytes>'
+#       export QUANT_GATEWAY_SECRET="$(openssl rand -hex 32)"
 #
-#   The fallback below is a DEVELOPMENT value. Set
-#   `allow_insecure_dev_secret = false` (and delete the fallback) before this
-#   process ever touches a live account.
+#   This file deliberately configures no fallback: without the environment
+#   variable the bridge refuses to start, and a secret shorter than 16 bytes is
+#   rejected. The bridge's own embedded development secret is only reachable
+#   through `--dev`, which is never what a production service runs.
 
 account_alias = "acct-main"
 
 [wire]
-# Loopback only: the gateway is never exposed to the network.
+# Loopback only: the gateway is never exposed to the network. A non-loopback
+# listen address is refused unless `allow_non_loopback = true` is set here.
 listen = "127.0.0.1:5555"
 codec = "json"                # "json" (MQL5 native) or "protobuf" (Rust peers)
 max_frame_bytes = 1048576
 handshake_timeout_ms = 5000
 idle_timeout_ms = 20000
 reorder_window = 8
+allow_non_loopback = false
 
 [auth]
 shared_secret_env = "QUANT_GATEWAY_SECRET"
-shared_secret_fallback = "dev-insecure-secret-change-me"
-allow_insecure_dev_secret = true
+# No fallback and no insecure opt-in: the environment variable is the only
+# accepted source for the production secret.
+allow_insecure_dev_secret = false
 nonce_ttl_ms = 5000
 max_auth_attempts = 3
 max_clock_skew_ms = 30000

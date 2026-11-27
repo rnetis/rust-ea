@@ -10,7 +10,9 @@ use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 
 /// A price expressed as a whole number of ticks for its instrument.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, Default)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, Default,
+)]
 pub struct PriceTicks(pub i64);
 
 impl PriceTicks {
@@ -110,11 +112,7 @@ impl PriceScale {
     /// Convert ticks into a fixed-digit price string (used on the wire and in
     /// log records so that a price always round-trips exactly).
     pub fn to_price_str(&self, ticks: PriceTicks) -> String {
-        format!(
-            "{:.*}",
-            self.digits as usize,
-            self.to_price(ticks)
-        )
+        format!("{:.*}", self.digits as usize, self.to_price(ticks))
     }
 }
 
@@ -155,7 +153,9 @@ mod tests {
     #[test]
     fn sub_tick_price_is_rejected_not_rounded() {
         let s = eurusd();
-        let err = s.to_ticks(Decimal::from_str("1.085015").unwrap()).unwrap_err();
+        let err = s
+            .to_ticks(Decimal::from_str("1.085015").unwrap())
+            .unwrap_err();
         assert!(matches!(err, PriceError::SubTick(..)), "{err:?}");
     }
 

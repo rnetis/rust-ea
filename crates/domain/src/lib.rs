@@ -25,6 +25,6 @@ pub use proposal::{Action, ApprovedOrder, Direction, TradeProposal};
 pub use traits::{
     AccountSnapshot, AccountState, DecisionInput, DecisionPolicy, ExecutionError, ExecutionGateway,
     ExecutionReport, FeatureCalculator, FeatureError, FeatureValue, ForecastDistribution,
-    ForecastError, ForecastInput, Forecaster, Horizon, MarketState, RegimeDetector, RegimeError,
-    RegimeDistribution, RiskAssessment, RiskError, RiskManager, TradeDecision,
+    ForecastError, ForecastInput, Forecaster, Horizon, MarketState, RegimeDetector,
+    RegimeDistribution, RegimeError, RiskAssessment, RiskError, RiskManager, TradeDecision,
 };

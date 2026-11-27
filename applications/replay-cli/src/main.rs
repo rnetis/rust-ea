@@ -36,10 +36,7 @@ fn parse_args() -> anyhow::Result<Args> {
     while i < argv.len() {
         match argv[i].as_str() {
             "--dir" => {
-                args.dir = PathBuf::from(
-                    argv.get(i + 1)
-                        .context("--dir requires a path")?,
-                );
+                args.dir = PathBuf::from(argv.get(i + 1).context("--dir requires a path")?);
                 i += 2;
             }
             "--expect-digest" => {
@@ -90,7 +87,14 @@ async fn main() -> anyhow::Result<()> {
     println!("captured         : {}", recording.manifest.created_at);
     println!("account alias    : {}", recording.manifest.account_alias);
     println!("codec            : {}", recording.manifest.codec);
-    println!("instruments      : {}", specs.keys().map(|s| s.as_str().to_string()).collect::<Vec<_>>().join(", "));
+    println!(
+        "instruments      : {}",
+        specs
+            .keys()
+            .map(|s| s.as_str().to_string())
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
     println!("records          : {}", recording.len());
     println!("streams          : {}", ordering.streams);
     println!(
@@ -104,7 +108,10 @@ async fn main() -> anyhow::Result<()> {
             .map(wall_ns_to_rfc3339)
             .unwrap_or_default()
     );
-    println!("out-of-order     : {} (max backstep {} ms)", ordering.out_of_order, ordering.max_backstep_ms);
+    println!(
+        "out-of-order     : {} (max backstep {} ms)",
+        ordering.out_of_order, ordering.max_backstep_ms
+    );
     if !ordering.per_stream_out_of_order.is_empty() {
         for (stream, count) in &ordering.per_stream_out_of_order {
             println!("  · {stream}: {count}");
@@ -114,7 +121,11 @@ async fn main() -> anyhow::Result<()> {
     println!("digest           : {digest_first}");
     println!(
         "digest stable    : {}",
-        if digest_first == digest_second { "yes" } else { "NO" }
+        if digest_first == digest_second {
+            "yes"
+        } else {
+            "NO"
+        }
     );
 
     let mut failures = Vec::new();

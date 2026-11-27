@@ -14,7 +14,11 @@ pub enum SequenceVerdict {
     /// Exactly the expected next number.
     Ok,
     /// Numbers between `expected` and `got` were never seen.
-    Gap { expected: u64, got: u64, missing: u64 },
+    Gap {
+        expected: u64,
+        got: u64,
+        missing: u64,
+    },
     /// Arrived after a higher number, within the reordering window.
     OutOfOrder { expected: u64, got: u64 },
     /// Number already observed.
@@ -144,8 +148,7 @@ impl SequenceTracker {
     }
 
     pub fn state(&self, symbol: &str, stream: &str) -> Option<&StreamState> {
-        self.streams
-            .get(&(symbol.to_string(), stream.to_string()))
+        self.streams.get(&(symbol.to_string(), stream.to_string()))
     }
 
     pub fn total_gaps(&self) -> u64 {
@@ -164,7 +167,10 @@ mod tests {
     #[test]
     fn first_then_consecutive_numbers_are_quiet() {
         let mut t = SequenceTracker::new(8);
-        assert_eq!(t.observe("EURUSD", "quote", Some(1)), SequenceVerdict::First);
+        assert_eq!(
+            t.observe("EURUSD", "quote", Some(1)),
+            SequenceVerdict::First
+        );
         assert_eq!(t.observe("EURUSD", "quote", Some(2)), SequenceVerdict::Ok);
         assert_eq!(t.observe("EURUSD", "quote", Some(3)), SequenceVerdict::Ok);
         assert_eq!(t.total_gaps(), 0);
@@ -204,7 +210,10 @@ mod tests {
         t.observe("EURUSD", "quote", Some(3));
         assert_eq!(
             t.observe("EURUSD", "quote", Some(2)),
-            SequenceVerdict::OutOfOrder { expected: 4, got: 2 }
+            SequenceVerdict::OutOfOrder {
+                expected: 4,
+                got: 2
+            }
         );
         assert_eq!(t.state("EURUSD", "quote").unwrap().out_of_order, 1);
     }
@@ -214,7 +223,10 @@ mod tests {
         let mut t = SequenceTracker::new(8);
         t.observe("EURUSD", "quote", Some(10));
         t.observe("EURUSD", "book", Some(500));
-        assert_eq!(t.observe("GBPUSD", "quote", Some(1)), SequenceVerdict::First);
+        assert_eq!(
+            t.observe("GBPUSD", "quote", Some(1)),
+            SequenceVerdict::First
+        );
         assert_eq!(t.state("EURUSD", "quote").unwrap().last_seq, Some(10));
         assert_eq!(t.state("EURUSD", "book").unwrap().last_seq, Some(500));
     }
@@ -222,7 +234,10 @@ mod tests {
     #[test]
     fn missing_sequence_numbers_are_not_treated_as_gaps() {
         let mut t = SequenceTracker::new(8);
-        assert_eq!(t.observe("EURUSD", "quote", None), SequenceVerdict::NoSequence);
+        assert_eq!(
+            t.observe("EURUSD", "quote", None),
+            SequenceVerdict::NoSequence
+        );
         assert_eq!(t.total_gaps(), 0);
     }
 

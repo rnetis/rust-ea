@@ -274,7 +274,10 @@ mod tests {
             },
         };
         let v = p.evaluate(&ev, &eurusd_spec(), NOW);
-        assert!(v.accepted, "missing depth must not block the quote pipeline");
+        assert!(
+            v.accepted,
+            "missing depth must not block the quote pipeline"
+        );
         assert!(v.has(QualityFlag::BookUnavailable));
         assert!(v.has(QualityFlag::NoSequence));
     }
@@ -283,7 +286,11 @@ mod tests {
     fn late_arrival_is_blocking() {
         let p = QualityPolicy::default();
         let very_old = NOW - 120_000_000_000;
-        let v = p.evaluate(&quote_event(108_500, 108_502, very_old), &eurusd_spec(), NOW);
+        let v = p.evaluate(
+            &quote_event(108_500, 108_502, very_old),
+            &eurusd_spec(),
+            NOW,
+        );
         assert!(v.has(QualityFlag::LateArrival));
         assert!(!v.accepted);
     }

@@ -43,10 +43,7 @@ impl JsonlEventLog {
         let stamp = chrono::Utc::now().format("%Y%m%dT%H%M%SZ").to_string();
         let prefix = format!("events-{stamp}-p{}", std::process::id());
         let path = dir.join(format!("{prefix}-{}.jsonl", 1));
-        let file = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&path)?;
+        let file = OpenOptions::new().create(true).append(true).open(&path)?;
         let files = vec![path.clone()];
         Ok(Self {
             dir,
@@ -71,7 +68,11 @@ impl JsonlEventLog {
         self.files.lock().unwrap_or_else(|p| p.into_inner()).clone()
     }
 
-    fn rotate_locked(state: &mut LogState, dir: &Path, _max_file_bytes: u64) -> std::io::Result<()> {
+    fn rotate_locked(
+        state: &mut LogState,
+        dir: &Path,
+        _max_file_bytes: u64,
+    ) -> std::io::Result<()> {
         state.file.flush()?;
         state.part += 1;
         let path = dir.join(format!("{}-{}.jsonl", state.prefix, state.part));
@@ -191,9 +192,24 @@ pub fn read_records(dir: impl AsRef<Path>) -> Result<Vec<RecordedEvent>, std::io
 }
 
 /// Convenience used by the bridge to stamp a fresh directory name.
+///
+/// A session directory must never be reused: two processes writing into the
+/// same directory interleave two event streams and the second manifest
+/// overwrites the first. The name is second-granular, so a restart inside the
+/// same second falls back to a numeric suffix until a free name is found.
 pub fn default_session_directory(root: &Path) -> PathBuf {
     let stamp = chrono::Utc::now().format("%Y%m%d-%H%M%S").to_string();
-    root.join(stamp)
+    let base = root.join(&stamp);
+    if !base.exists() {
+        return base;
+    }
+    for n in 2u32.. {
+        let candidate = root.join(format!("{stamp}-{n}"));
+        if !candidate.exists() {
+            return candidate;
+        }
+    }
+    unreachable!("the counter always reaches a name that does not exist")
 }
 
 /// Nanoseconds at open time, exposed for callers that need a session stamp.
@@ -262,6 +278,21 @@ mod tests {
         let files = log.files();
         assert!(files.len() > 1, "expected rotation, got {files:?}");
         assert_eq!(read_records(dir.path()).unwrap().len(), 40);
+    }
+
+    #[test]
+    fn session_directories_are_never_reused() {
+        let dir = tempfile::tempdir().unwrap();
+        // Pre-create the name the clock would produce right now, twice over,
+        // to prove the allocator does not hand out a directory that exists.
+        let first = default_session_directory(dir.path());
+        std::fs::create_dir_all(&first).unwrap();
+        let second = default_session_directory(dir.path());
+        assert_ne!(
+            first, second,
+            "an existing session directory must be skipped"
+        );
+        assert!(!second.exists());
     }
 
     #[tokio::test]

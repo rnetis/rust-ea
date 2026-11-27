@@ -123,9 +123,16 @@ integration-tests/      Phase 1 acceptance tests
 ## Verification
 
 ```bash
-cargo test --workspace                     # unit + acceptance tests
-cargo check -p quant-persistence --features postgres
+cargo fmt --all -- --check                              # formatting is enforced
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo test --workspace --locked                         # unit + acceptance tests
+cargo check -p quant-persistence --features postgres    # optional sink
+cargo build --workspace --release --locked              # deployable artefacts
 ```
+
+The toolchain is pinned in `rust-toolchain.toml`, and
+`.github/workflows/ci.yml` runs exactly the commands above on every push and
+pull request, so a green CI run and a green local run mean the same thing.
 
 The Phase 1 acceptance criterion — *record a session, disconnect, reconnect,
 recover the feed, verify ordering, replay deterministically* — is automated in
@@ -135,6 +142,18 @@ recover the feed, verify ordering, replay deterministically* — is automated in
 Not verified in this environment: the MQL5 EA has not been compiled or run
 against a terminal; the Postgres sink has not been exercised against a live
 database; the dashboard HTML has not been visually reviewed.
+
+---
+
+## Operating it
+
+[`docs/production.md`](docs/production.md) is the runbook: release artefact and
+toolchain pin, secret handling (no fallback — the environment variable is
+required, and a secret under 16 bytes is refused), loopback-only exposure,
+SIGTERM/SIGINT graceful shutdown with a flushed recording, the health/metrics
+alert table, disk-full behaviour, session-directory uniqueness, retention, and
+upgrade/rollback. Startup validation now rejects a non-loopback listener unless
+`wire.allow_non_loopback = true` is set deliberately.
 
 ---
 
