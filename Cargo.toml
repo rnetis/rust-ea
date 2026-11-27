@@ -1,0 +1,117 @@
+[workspace]
+resolver = "2"
+members = [
+    # --- implemented in the Phase 1 sprint ---
+    "crates/common",
+    "crates/domain",
+    "crates/mt5-gateway",
+    "crates/ingestion",
+    "crates/normalization",
+    "crates/event-bus",
+    "crates/orderbook",
+    "crates/persistence",
+    "crates/monitoring",
+    "crates/api",
+    # --- skeletons: interfaces + Phase N TODO, no behaviour yet ---
+    "crates/feature-engine",
+    "crates/statistics",
+    "crates/volatility",
+    "crates/regime",
+    "crates/nonlinear",
+    "crates/forecasting",
+    "crates/calibration",
+    "crates/decision",
+    "crates/risk",
+    "crates/approval",
+    "crates/execution",
+    "crates/backtest",
+    # --- applications ---
+    "applications/mt5-bridge",
+    "applications/quant-server",
+    "applications/replay-cli",
+    "applications/sim-client",
+    # --- tests ---
+    "integration-tests",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "proprietary"
+publish = false
+
+[workspace.dependencies]
+# async / runtime
+tokio = { version = "1.40", features = [
+    "rt-multi-thread",
+    "macros",
+    "net",
+    "io-util",
+    "sync",
+    "time",
+    "signal",
+    "fs",
+] }
+async-trait = "0.1"
+# serialization
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+toml = "0.8"
+prost = "0.13"
+prost-types = "0.13"
+protox = "0.7"
+# numbers / time / ids
+rust_decimal = { version = "1.36", features = ["serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+uuid = { version = "1.10", features = ["v4", "serde"] }
+# security
+hmac = "0.12"
+sha2 = "0.10"
+hex = "0.4"
+# errors / logging
+thiserror = "1.0"
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+# optional storage
+tokio-postgres = "0.7"
+# dev
+tempfile = "3"
+
+# internal crates
+quant-common = { path = "crates/common" }
+quant-domain = { path = "crates/domain" }
+quant-mt5-gateway = { path = "crates/mt5-gateway" }
+quant-ingestion = { path = "crates/ingestion" }
+quant-normalization = { path = "crates/normalization" }
+quant-event-bus = { path = "crates/event-bus" }
+quant-orderbook = { path = "crates/orderbook" }
+quant-persistence = { path = "crates/persistence" }
+quant-monitoring = { path = "crates/monitoring" }
+quant-api = { path = "crates/api" }
+quant-feature-engine = { path = "crates/feature-engine" }
+quant-statistics = { path = "crates/statistics" }
+quant-volatility = { path = "crates/volatility" }
+quant-regime = { path = "crates/regime" }
+quant-nonlinear = { path = "crates/nonlinear" }
+quant-forecasting = { path = "crates/forecasting" }
+quant-calibration = { path = "crates/calibration" }
+quant-decision = { path = "crates/decision" }
+quant-risk = { path = "crates/risk" }
+quant-approval = { path = "crates/approval" }
+quant-execution = { path = "crates/execution" }
+quant-backtest = { path = "crates/backtest" }
+
+# applications
+quant-mt5-bridge = { path = "applications/mt5-bridge" }
+quant-server = { path = "applications/quant-server" }
+quant-replay-cli = { path = "applications/replay-cli" }
+quant-sim-client = { path = "applications/sim-client" }
+
+# Financial arithmetic policy
+# ---------------------------
+# Order prices and monetary risk are carried as i64 tick units derived from the
+# broker's own SYMBOL_TRADE_TICK_SIZE (see quant_domain::price). Floating point
+# is never used for prices or money anywhere in the execution path; Decimal is
+# used for contract-spec arithmetic and risk sizing.

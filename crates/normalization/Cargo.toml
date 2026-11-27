@@ -1,0 +1,15 @@
+[package]
+name = "quant-normalization"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+rust_decimal.workspace = true
+quant-common.workspace = true
+quant-domain.workspace = true
+quant-mt5-gateway.workspace = true

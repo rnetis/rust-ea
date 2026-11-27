@@ -1,0 +1,23 @@
+[package]
+name = "quant-integration-tests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[lib]
+path = "src/lib.rs"
+
+[dependencies]
+quant-common.workspace = true
+quant-domain.workspace = true
+quant-ingestion.workspace = true
+quant-mt5-gateway.workspace = true
+quant-mt5-bridge.workspace = true
+quant-persistence.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+tempfile.workspace = true
+anyhow.workspace = true
+rust_decimal.workspace = true

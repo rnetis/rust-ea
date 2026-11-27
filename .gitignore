@@ -1,0 +1,15 @@
+# Rust build output
+/target/
+
+# Recorded market data and logs (never commit market data)
+/data/
+*.log
+
+# Local secrets and editor state
+.env
+.env.*
+!.env.example
+configs/secrets.toml
+.vscode/
+.idea/
+.DS_Store

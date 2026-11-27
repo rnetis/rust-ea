@@ -1,0 +1,96 @@
+// Gateway envelope, version 1.
+//
+// Transport: newline-delimited JSON (development, MQL5 native) or
+// length-prefixed protobuf (production, Rust<->Rust and archive).
+// Both carry the same logical messages defined here; `Envelope.msg_type`
+// is mirrored by the JSON tag of the same name.
+
+syntax = "proto3";
+
+package quant.v1;
+
+import "quant/v1/market.proto";
+
+message Envelope {
+  uint32 schema_version = 1;
+  string msg_type = 2;
+  uint64 seq = 3;
+  int64 sent_time_ns = 4;
+  oneof body {
+    Hello hello = 10;
+    Challenge challenge = 11;
+    Auth auth = 12;
+    AuthOk auth_ok = 13;
+    AuthFailed auth_failed = 14;
+    SymbolSpecData symbol_spec = 15;
+    QuoteData quote = 16;
+    BookSnapshotData book_snapshot = 17;
+    BookUnavailable book_unavailable = 18;
+    Heartbeat heartbeat = 19;
+    ExecutionRequestData execution_request = 20;
+    ExecutionReportData execution_report = 21;
+    Ack ack = 22;
+    ProtocolError error = 23;
+    Bye bye = 24;
+  }
+}
+
+message Hello {
+  string client_name = 1;    // "QuantGateway.mq5"
+  string client_version = 2;
+  string account_alias = 3;  // internal alias, never the broker login
+  uint32 schema_version = 4;
+  string codec = 5;          // "json" | "protobuf"
+}
+
+message Challenge {
+  string nonce_hex = 1;      // 16 random bytes, single use
+  int64 server_time_ns = 2;
+  uint32 schema_version = 3;
+}
+
+message Auth {
+  string nonce_hex = 1;
+  string hmac_sha256_hex = 2; // HMAC-SHA256(secret, "QUANT1|" || nonce_hex)
+}
+
+message AuthOk {
+  string session_id = 1;
+  int64 server_time_ns = 2;
+  uint32 schema_version = 3;
+}
+
+message AuthFailed {
+  string reason = 1;
+  int64 server_time_ns = 2;
+}
+
+message BookUnavailable {
+  string symbol = 1;
+  string reason = 2;         // e.g. "broker_depth_not_supported"
+  int64 source_time_ns = 3;
+}
+
+message Heartbeat {
+  int64 client_time_ns = 1;
+  int64 server_time_ns = 2;
+  uint64 events_sent = 3;
+  uint64 events_dropped = 4;
+  int32 connected_clients = 5;
+}
+
+message Ack {
+  string ref_msg_type = 1;
+  optional uint64 ref_seq = 2;
+  string status = 3;         // "ok" | "rejected" | "duplicate"
+  string detail = 4;
+}
+
+message ProtocolError {
+  int32 code = 1;
+  string message = 2;
+}
+
+message Bye {
+  string reason = 1;
+}

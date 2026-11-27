@@ -1,0 +1,97 @@
+// Canonical market-data schema, version 1.
+//
+// Design notes:
+//  * All prices, quantities and monetary values are carried as *decimal strings*.
+//    Protobuf has no decimal type and binary floating point is not acceptable for
+//    order prices or money. The Rust side parses these with rust_decimal and then
+//    converts to i64 tick units against the broker's own tick size.
+//  * Timestamps are int64 nanoseconds. `source_time_ns` is the MT5/broker time,
+//    it is stored verbatim and never silently "corrected".
+//  * `seq` is optional everywhere: not every broker feed supplies sequence numbers.
+
+syntax = "proto3";
+
+package quant.v1;
+
+// Book availability is carried as a string ("AVAILABLE", "UNAVAILABLE",
+// "STALE", "INCOMPLETE", "RECOVERING") so that the JSON and protobuf wire
+// encodings are exactly equivalent and unknown states are visible, not coerced.
+
+message SymbolSpecData {
+  string symbol = 1;
+  int32 digits = 2;
+  string point = 3;
+  string tick_size = 4;
+  string contract_size = 5;
+  string tick_value = 6;
+  string min_volume = 7;
+  string max_volume = 8;
+  string volume_step = 9;
+  string account_currency = 10;
+  bool depth_available = 11;
+  string broker = 12;
+  string description = 13;
+  int64 captured_time_ns = 14;
+}
+
+message QuoteData {
+  string symbol = 1;
+  string bid = 2;
+  string ask = 3;
+  optional string last = 4;
+  optional string bid_volume = 5;
+  optional string ask_volume = 6;
+  optional uint64 tick_volume = 7;
+  int64 source_time_ns = 8;
+  optional uint64 seq = 9;
+}
+
+message BookLevelData {
+  uint32 side = 1;   // 0 = bid, 1 = ask
+  uint32 level = 2;  // 0-based index from the top of book
+  string price = 3;
+  string quantity = 4;
+}
+
+message BookSnapshotData {
+  string symbol = 1;
+  string status = 2;
+  uint64 snapshot_id = 3;
+  optional uint64 seq = 4;
+  int64 source_time_ns = 5;
+  repeated BookLevelData levels = 6;
+}
+
+message ExecutionRequestData {
+  string proposal_id = 1;
+  string idempotency_key = 2;
+  string symbol = 3;
+  string direction = 4; // LONG | SHORT
+  string volume = 5;
+  string stop_loss = 6;
+  string take_profit = 7;
+  uint32 deviation_points = 8;
+  int64 expires_at_ns = 9;
+  string proposal_hash = 10;
+  string comment = 11;
+}
+
+message ExecutionReportData {
+  string proposal_id = 1;
+  string idempotency_key = 2;
+  uint64 mt5_order_ticket = 3;
+  uint64 mt5_deal_ticket = 4;
+  uint64 mt5_position_ticket = 5;
+  string requested_volume = 6;
+  string filled_volume = 7;
+  string requested_price = 8;
+  string executed_price = 9;
+  string slippage_points = 10;
+  string commission = 11;
+  string status = 12; // FILLED | PARTIAL | REJECTED | EXPIRED | UNKNOWN
+  int64 submitted_time_ns = 13;
+  int64 ack_time_ns = 14;
+  int64 fill_time_ns = 15;
+  string rejection_reason = 16;
+  int64 return_code = 17;
+}

@@ -1,0 +1,32 @@
+[package]
+name = "quant-persistence"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[features]
+default = []
+# Compiles the PostgreSQL/TimescaleDB sink. Needs a running database to *use*;
+# `cargo check --features postgres` verifies it builds without one.
+postgres = ["dep:tokio-postgres"]
+
+[dependencies]
+tokio.workspace = true
+async-trait.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+uuid.workspace = true
+rust_decimal.workspace = true
+sha2.workspace = true
+hex.workspace = true
+tokio-postgres = { workspace = true, optional = true }
+quant-common.workspace = true
+quant-domain.workspace = true
+quant-ingestion.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

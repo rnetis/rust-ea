@@ -1,0 +1,26 @@
+[package]
+name = "quant-server"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "quant-server"
+path = "src/main.rs"
+
+[dependencies]
+quant-common.workspace = true
+quant-domain.workspace = true
+quant-feature-engine.workspace = true
+quant-statistics.workspace = true
+quant-volatility.workspace = true
+quant-regime.workspace = true
+quant-nonlinear.workspace = true
+quant-forecasting.workspace = true
+quant-calibration.workspace = true
+quant-decision.workspace = true
+quant-risk.workspace = true
+quant-approval.workspace = true
+quant-execution.workspace = true
+quant-backtest.workspace = true

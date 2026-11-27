@@ -1,0 +1,119 @@
+# forex-quant · mt5-bridge · Phase 1
+#
+# Every value here is a safety setting, not an optimised parameter.
+#
+# SECRET HANDLING
+#   The gateway shared secret must be supplied out of band. Set it as an
+#   environment variable before starting the bridge, and enter the *same* value
+#   in the EA's `InpAuthSecret` input:
+#
+#       export QUANT_GATEWAY_SECRET='<32+ random bytes>'
+#
+#   The fallback below is a DEVELOPMENT value. Set
+#   `allow_insecure_dev_secret = false` (and delete the fallback) before this
+#   process ever touches a live account.
+
+account_alias = "acct-main"
+
+[wire]
+# Loopback only: the gateway is never exposed to the network.
+listen = "127.0.0.1:5555"
+codec = "json"                # "json" (MQL5 native) or "protobuf" (Rust peers)
+max_frame_bytes = 1048576
+handshake_timeout_ms = 5000
+idle_timeout_ms = 20000
+reorder_window = 8
+
+[auth]
+shared_secret_env = "QUANT_GATEWAY_SECRET"
+shared_secret_fallback = "dev-insecure-secret-change-me"
+allow_insecure_dev_secret = true
+nonce_ttl_ms = 5000
+max_auth_attempts = 3
+max_clock_skew_ms = 30000
+
+[recording]
+directory = "data/recordings"
+flush_interval_ms = 500
+max_file_bytes = 268435456
+keep_raw = true
+
+[health]
+listen = "127.0.0.1:8080"
+
+[quality]
+stale_quote_ms = 2000
+stale_book_ms = 3000
+max_quote_age_ms = 60000
+max_spread_ticks = 40
+max_sequence_gap = 0
+
+# Contract specifications are REFERENCE VALUES only.
+# The bridge replaces them with what the broker reports through the EA
+# (`SymbolInfoDouble` / `SymbolInfoInteger`); the EA's values win.
+
+[[instruments]]
+symbol = "EURUSD"
+description = "Euro vs US Dollar"
+digits = 5
+point = "0.00001"
+tick_size = "0.00001"
+contract_size = "100000"
+tick_value = "1.0"
+min_volume = "0.01"
+max_volume = "50"
+volume_step = "0.01"
+account_currency = "USD"
+depth_available = false
+max_spread_ticks = 10
+max_slippage_points = 20
+
+[[instruments]]
+symbol = "GBPUSD"
+description = "Great Britain Pound vs US Dollar"
+digits = 5
+point = "0.00001"
+tick_size = "0.00001"
+contract_size = "100000"
+tick_value = "1.0"
+min_volume = "0.01"
+max_volume = "50"
+volume_step = "0.01"
+account_currency = "USD"
+depth_available = false
+max_spread_ticks = 12
+max_slippage_points = 20
+
+[[instruments]]
+symbol = "USDJPY"
+description = "US Dollar vs Japanese Yen"
+digits = 3
+point = "0.001"
+tick_size = "0.001"
+contract_size = "100000"
+tick_value = "0.67"
+min_volume = "0.01"
+max_volume = "50"
+volume_step = "0.01"
+account_currency = "USD"
+depth_available = false
+max_spread_ticks = 12
+max_slippage_points = 20
+
+[[instruments]]
+symbol = "XAUUSD"
+description = "Gold vs US Dollar (broker-specific CFD/spot contract)"
+digits = 2
+point = "0.01"
+tick_size = "0.01"
+contract_size = "100"
+tick_value = "1.0"
+min_volume = "0.01"
+max_volume = "50"
+volume_step = "0.01"
+account_currency = "USD"
+# Market depth for XAUUSD is broker-dependent. The bridge records the truth the
+# broker reports; it never invents liquidity.
+depth_available = false
+max_spread_ticks = 30
+max_slippage_points = 30
